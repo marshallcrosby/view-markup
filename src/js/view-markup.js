@@ -1,8 +1,8 @@
 /*!
-    * View markup v1.7.0
+    * View markup v1.7.1
     * Plugin that makes it easy for developers to view and copy the html needed for a component.
     *
-    * Copyright 2021-2022 Marshall Crosby
+    * Copyright 2021-2024 Marshall Crosby
     * https://marshallcrosby.com
 */
 
@@ -1252,11 +1252,23 @@ const viewMarkup = function() {
             // Based off https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/tab_role
             // -----------------------------------------------------------------------------
 
-            const viewMarkupTabsParent = document.querySelectorAll('[data-view-markup-tabs]');
+            const viewMarkupTabsParent = document.querySelectorAll('[data-view-markup-tabs]'); 
     
             viewMarkupTabsParent.forEach((parent) => {
+                // Create tab title and max-width option
+                const tabslistParam = convertToParamString(parent.getAttribute('data-view-markup-tabs'));
+                const tabsParams = {
+                    title: tabslistParam.get('title'),
+                    maxWidth: tabslistParam.get('max-width'),
+                    background: tabslistParam.get('background'),
+                    pillView: tabslistParam.get('pill-view'),
+                    paddingX: tabslistParam.get('padding-x'),
+                    class: tabslistParam.get('class'),
+                    modalBtn: tabslistParam.get('modal-btn'),
+                    parentSelector: tabslistParam.get('panel-selector')
+                }
                 parent.classList.add('view-markup-tabs');
-                
+
                 // Create tab nav element
                 const tabNav = document.createElement('div');
                 tabNav.classList.add('view-markup-tabs__nav');
@@ -1274,14 +1286,17 @@ const viewMarkup = function() {
                 // Create tab nav item element(s)
                 const tabButton = document.createElement('div');
                 tabButton.classList.add('view-markup-tabs__tab-button');
+
+                const closestSelector = (tabsParams.parentSelector) ? parent.querySelectorAll(tabsParams.parentSelector) : null;
                 
                 // Get title(s) if any
-                const vmEntry = parent.querySelectorAll('[data-view-markup]');
+                const vmEntry = (closestSelector) ? closestSelector : parent.querySelectorAll('[data-view-markup]');
                 
                 // Setup tab list entry
                 vmEntry.forEach((entry, index) => {
                     const tabButtonEntry = tabButton.cloneNode();
-                    const entryTitleText = convertToParamString(entry.getAttribute('data-view-markup')).get('title');
+                    const whatItem = (entry.getAttribute('data-view-markup')) ? entry.getAttribute('data-view-markup') : entry.querySelector('[data-view-markup]').getAttribute('data-view-markup');
+                    const entryTitleText = convertToParamString(whatItem).get('title');
                     const entryTitle = (entryTitleText !== null) ? entryTitleText : 'Tab Item ' + (index + 1);
                     const uniqueID = renderID(entryTitle);
                     
@@ -1298,7 +1313,7 @@ const viewMarkup = function() {
                 });
 
                 // Setup tab panel areas
-                const vmPanel = parent.querySelectorAll('.view-markup');
+                const vmPanel = vmEntry;
                 const tabButtonElement = parent.querySelectorAll('.view-markup-tabs__tab-button');
                 
                 vmPanel.forEach((panel, index) => {
@@ -1365,18 +1380,6 @@ const viewMarkup = function() {
                         event.target.click();
                     }
                 });
-
-                // Create tab title and max-width option
-                const tabslistParam = convertToParamString(parent.getAttribute('data-view-markup-tabs'));
-                const tabsParams = {
-                    title: tabslistParam.get('title'),
-                    maxWidth: tabslistParam.get('max-width'),
-                    background: tabslistParam.get('background'),
-                    pillView: tabslistParam.get('pill-view'),
-                    paddingX: tabslistParam.get('padding-x'),
-                    class: tabslistParam.get('class'),
-                    modalBtn: tabslistParam.get('modal-btn')
-                }
 
                 if (tabsParams.title !== null) {
                     const tabsTitle = document.createElement('div');
