@@ -4,7 +4,7 @@
 const gulp = require('gulp');
 
 // HTML-related
-const htmlmin = require('gulp-htmlmin');
+const { Transform } = require('stream');
 const twig = require('gulp-twig');
 
 // CSS-related
@@ -12,15 +12,12 @@ const sass = require('gulp-dart-sass');
 const postcss = require('gulp-postcss');
 const autoprefixer = require('autoprefixer');
 const cleanCss = require('gulp-clean-css');
-const del = require('del');
 
 // JS-related
 const concat = require('gulp-concat');
 const minify = require('gulp-minify');
-const include = require('gulp-include');
 
 // Utility-related
-const sourcemaps = require('gulp-sourcemaps');
 const connect = require('gulp-connect');
 const open = require('gulp-open');
 const inject = require('gulp-inject-string');
@@ -34,6 +31,23 @@ const roots = {
     dist: './dist',
 };
 
+// Minify HTML (html-minifier-next is ESM-only, so load it with a dynamic import)
+const htmlmin = function (options) {
+    return new Transform({
+        objectMode: true,
+        transform(file, enc, cb) {
+            if (!file.isBuffer()) return cb(null, file);
+            import('html-minifier-next')
+                .then(({ minify }) => minify(file.contents.toString(), options))
+                .then((html) => {
+                    file.contents = Buffer.from(html);
+                    cb(null, file);
+                })
+                .catch(cb);
+        }
+    });
+};
+
 const replace = function (search, str) {
   return stream(function(fileContents) {
     return fileContents.replace(new RegExp(search, 'g'), str);
@@ -41,10 +55,8 @@ const replace = function (search, str) {
 }
 
 // Clean task
-gulp.task('clean-dist', async function (done) {
-    return del([
-        `${roots.dist}/temp`
-    ]);
+gulp.task('clean-dist', async function () {
+    fs.rmSync(`${roots.dist}/temp`, { recursive: true, force: true });
 });
 
 // Move html to dist
@@ -72,7 +84,6 @@ gulp.task('js', function (done) {
     let modalFileContent = fs.readFileSync('dist/temp/_view-markup-modal.html', 'utf8');
         
     return gulp.src([`${roots.src}/js/view-markup.js`], { sourcemaps: true })
-        .pipe(include())
         .pipe(concat('view-markup.js'))
         
         // Inject css string into js
@@ -101,13 +112,11 @@ gulp.task('sass', function (done) {
         autoprefixer({ grid: true })
     ];
 
-    return gulp.src([`${roots.src}/scss/view-markup.scss`])
-        .pipe(sourcemaps.init())
+    return gulp.src([`${roots.src}/scss/view-markup.scss`], { sourcemaps: true })
         .pipe(sass().on('error', sass.logError))
         .pipe(postcss(plugins))
         .pipe(cleanCss())
-        .pipe(sourcemaps.write('./'))
-        .pipe(gulp.dest(`${roots.dist}/temp`))
+        .pipe(gulp.dest(`${roots.dist}/temp`, { sourcemaps: '.' }))
         .pipe(connect.reload());
 });
 
